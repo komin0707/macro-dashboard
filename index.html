@@ -215,11 +215,9 @@ function dot(id, s) {
 
 // FRED via allorigins proxy (works everywhere including local/GitHub Pages)
 async function fetchFred(series) {
-  const fredUrl = `https://api.stlouisfed.org/fred/series/observations?series_id=${series}&api_key=${FRED_KEY}&file_type=json&sort_order=desc&limit=13`;
-  const url = PROXY + encodeURIComponent(fredUrl);
+  const url = `https://api.stlouisfed.org/fred/series/observations?series_id=${series}&api_key=${FRED_KEY}&file_type=json&sort_order=desc&limit=13`;
   const r = await fetch(url, {signal: AbortSignal.timeout(12000)});
-  const j = await r.json();
-  const parsed = JSON.parse(j.contents);
+  const parsed = await r.json();
   const obs = (parsed.observations||[]).filter(o=>o.value!=='.'&&o.value!==''&&!isNaN(parseFloat(o.value)));
   if (!obs.length) return {value:null,date:null,prev:null,spark:[]};
   const v = parseFloat(obs[0].value);
