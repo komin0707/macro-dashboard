@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>거시경제 대시보드</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#111;font-size:14px;}
+.hdr{background:#fff;border-bottom:1px solid #e8e8e8;padding:14px 16px;position:sticky;top:0;z-index:100;}
+.hdr-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+.hdr h1{font-size:16px;font-weight:700;}
+.hdr-right{display:flex;gap:8px;align-items:center;}
+.status-row{display:flex;gap:12px;margin-top:6px;flex-wrap:wrap;}
+.dot-item{display:flex;align-items:center;gap:4px;font-size:11px;color:#888;}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;transition:background .3s;}
+.ok{background:#1D9E75;}.err{background:#E24B4A;}.ld{background:#BA7517;animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.rbtn{font-size:12px;padding:5px 11px;border:1px solid #ddd;border-radius:7px;background:#fff;cursor:pointer;}
+.rbtn:active{background:#f0f0f0;}
+.ts{font-size:11px;color:#aaa;}
+
+.ticker{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;background:#fff;border-bottom:1px solid #e8e8e8;scrollbar-width:none;}
+.ticker::-webkit-scrollbar{display:none;}
+.tk{background:#f8f9fa;border-radius:8px;padding:8px 12px;white-space:nowrap;min-width:100px;flex-shrink:0;border:1px solid #eee;}
+.tk-name{font-size:9px;color:#aaa;font-weight:600;text-transform:uppercase;margin-bottom:2px;}
+.tk-val{font-size:14px;font-weight:700;}
+.tk-chg{font-size:11px;margin-top:1px;}
+.pos{color:#1D9E75;}.neg{color:#E24B4A;}.nc{color:#aaa;}
+
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:#fff;border-bottom:1px solid #eee;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{font-size:12px;padding:6px 12px;border-radius:20px;border:1px solid #e0e0e0;background:#fff;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+.tab.on{background:#111;color:#fff;border-color:#111;}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;padding:14px 16px;}
+@media(max-width:400px){.grid{grid-template-columns:1fr 1fr;}}
+.card{background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:12px;cursor:pointer;position:relative;overflow:hidden;}
+.card:active{background:#fafafa;}
+.card.sel{border:2px solid #378ADD;}
+.card-freq{font-size:9px;color:#ccc;text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px;}
+.card-lbl{font-size:11px;color:#666;margin-bottom:5px;line-height:1.3;}
+.card-val{font-size:20px;font-weight:700;}
+.card-delta{font-size:11px;margin-top:2px;}
+.spark{display:flex;align-items:flex-end;gap:2px;height:26px;margin-top:8px;}
+.sb{flex:1;border-radius:2px 2px 0 0;background:#378ADD;}
+.sig{display:inline-block;font-size:9px;padding:2px 6px;border-radius:3px;margin-top:6px;font-weight:600;}
+.s-bull{background:#e6f4ec;color:#1a7a3f;}
+.s-bear{background:#fdecea;color:#b91c1c;}
+.s-warn{background:#fef3e2;color:#92400e;}
+.s-neu{background:#f1f0f0;color:#666;}
+.shim{position:absolute;bottom:0;left:0;height:2px;background:#378ADD;animation:sh 1.4s ease-in-out infinite;}
+@keyframes sh{0%{width:0;left:0}50%{width:70%;left:15%}100%{width:0;left:100%}}
+
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 20px;}
+@media(max-width:520px){.panels{grid-template-columns:1fr;}}
+.panel{background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:14px;}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.pt{font-size:13px;font-weight:700;}
+.abtn{font-size:12px;padding:5px 12px;border:1px solid #ccc;border-radius:7px;background:#fff;cursor:pointer;font-weight:500;}
+.abtn:disabled{opacity:.4;cursor:default;}
+.ai-panel{background:#f8f9fa;border:1px solid #e8e8e8;border-radius:10px;padding:14px;}
+.ai-hdr{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.ai-dot{width:8px;height:8px;border-radius:50%;background:#ccc;}
+.ai-ttl{font-size:13px;font-weight:700;}
+.ai-body{font-size:12px;color:#333;line-height:1.75;}
+.ai-body p{margin-bottom:8px;}
+.ph-txt{font-size:12px;color:#bbb;line-height:1.7;}
+.dl{font-size:10px;color:#aaa;text-transform:uppercase;margin:10px 0 2px;}
+.dv{font-size:12px;color:#444;line-height:1.5;}
+.dv.big{font-size:22px;font-weight:700;color:#111;}
+.hb{height:5px;background:#f0f0f0;border-radius:3px;overflow:hidden;margin:4px 0;}
+.hf{height:100%;border-radius:3px;}
+.hl{display:flex;justify-content:space-between;font-size:10px;}
+.note{font-size:11px;color:#aaa;padding:0 16px 16px;text-align:center;line-height:1.6;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-row">
+    <h1>📊 거시경제 대시보드</h1>
+    <div class="hdr-right">
+      <span class="ts" id="ts">로딩 중...</span>
+      <button class="rbtn" onclick="refreshAll()">↺ 새로고침</button>
+    </div>
+  </div>
+  <div class="status-row">
+    <span class="dot-item"><span class="dot ld" id="d-fred"></span>FRED</span>
+    <span class="dot-item"><span class="dot ld" id="d-yf"></span>Yahoo Finance</span>
+    <span class="dot-item"><span class="dot ld" id="d-ai"></span>Claude AI</span>
+  </div>
+</div>
+
+<div class="ticker">
+  <div class="tk"><div class="tk-name">S&P 500</div><div class="tk-val" id="tk-sp">—</div><div class="tk-chg nc" id="tc-sp">—</div></div>
+  <div class="tk"><div class="tk-name">NASDAQ</div><div class="tk-val" id="tk-nq">—</div><div class="tk-chg nc" id="tc-nq">—</div></div>
+  <div class="tk"><div class="tk-name">VIX</div><div class="tk-val" id="tk-vx">—</div><div class="tk-chg nc" id="tc-vx">—</div></div>
+  <div class="tk"><div class="tk-name">WTI</div><div class="tk-val" id="tk-wt">—</div><div class="tk-chg nc" id="tc-wt">—</div></div>
+  <div class="tk"><div class="tk-name">원/달러</div><div class="tk-val" id="tk-kw">—</div><div class="tk-chg nc" id="tc-kw">—</div></div>
+  <div class="tk"><div class="tk-name">엔/달러</div><div class="tk-val" id="tk-jy">—</div><div class="tk-chg nc" id="tc-jy">—</div></div>
+  <div class="tk"><div class="tk-name">금</div><div class="tk-val" id="tk-gd">—</div><div class="tk-chg nc" id="tc-gd">—</div></div>
+  <div class="tk"><div class="tk-name">구리</div><div class="tk-val" id="tk-cu">—</div><div class="tk-chg nc" id="tc-cu">—</div></div>
+</div>
+
+<div class="tabs" id="tabs"></div>
+<div class="grid" id="grid"></div>
+
+<div class="panels">
+  <div class="panel">
+    <div class="ph">
+      <span class="pt" id="sel-name">지표를 선택하세요</span>
+      <button class="abtn" id="abtn" onclick="analyze()" disabled>AI 해석 ↗</button>
+    </div>
+    <div id="detail"><p class="ph-txt">카드를 탭하면 역사적 해석 기준과 현재 수치의 범위를 확인할 수 있습니다.</p></div>
+  </div>
+  <div class="ai-panel">
+    <div class="ai-hdr">
+      <div class="ai-dot" id="ai-dot"></div>
+      <span class="ai-ttl">Claude 실시간 해석</span>
+    </div>
+    <div id="ai-body" class="ph-txt">카드 선택 후 "AI 해석 ↗" 를 누르면<br>역사적 의미, 연관 지표 관계,<br>향후 주목 포인트를 분석해드립니다.</div>
+  </div>
+</div>
+<div class="note">FRED (미 연준 공식) · Yahoo Finance · 5분 자동 갱신<br>모든 API는 CORS 프록시를 통해 호출됩니다</div>
+
+<script>
+const FRED_KEY = 'e05cfa63af066a7ac7f62a4a3d7e4b03';
+// allorigins를 통해 FRED도 프록시 처리 → 로컬/GitHub Pages 모두 동작
+const PROXY = 'https://api.allorigins.win/get?url=';
+
+const CATS = {
+  '거시·성장':[
+    {id:'GDP',s:'A191RL1Q225SBEA',lbl:'실질 GDP 성장률',unit:'%',freq:'분기',hist:'2~3% = 정상 성장. 4%+ = 과열 우려. 0%대 = 침체 진입 경고',sfn:v=>v>3?'bull':v<1?'bear':'neu'},
+    {id:'PCE',s:'DPCERL1Q225SBEA',lbl:'PCE 소비 성장률',unit:'%',freq:'분기',hist:'GDP의 70%. 둔화 지속 = 침체 선행 신호',sfn:v=>v>2?'bull':v<0?'bear':'neu'},
+    {id:'RETAIL',s:'RSAFS',lbl:'소매판매',unit:'십억$',freq:'월',hist:'YoY 감소 지속 = 소비 위축 신호',sfn:v=>v>700?'bull':v<600?'bear':'neu'},
+    {id:'INDPRO',s:'INDPRO',lbl:'산업생산지수',unit:'',freq:'월',hist:'102+ = 호황. 98 이하 = 위축',sfn:v=>v>103?'bull':v<100?'bear':'neu'},
+    {id:'TCU',s:'TCU',lbl:'설비가동률',unit:'%',freq:'월',hist:'80%+ = 과열/인플레 압력. 75% 이하 = 여유',sfn:v=>v>80?'warn':v<75?'bear':'neu'},
+  ],
+  '물가·인플레':[
+    {id:'CPI',s:'CPIAUCSL',lbl:'CPI 소비자물가',unit:'',freq:'월',hist:'YoY 2% = 연준 목표. 5%+ = 긴축 압력',sfn:v=>v>315?'warn':v>295?'neu':'bull'},
+    {id:'CORECPI',s:'CPILFESL',lbl:'근원 CPI',unit:'',freq:'월',hist:'2.5%+ 지속 = 금리 인하 지연',sfn:v=>v>325?'warn':v>305?'neu':'bull'},
+    {id:'PCE_P',s:'PCEPILFE',lbl:'근원 PCE',unit:'',freq:'월',hist:'연준 공식 목표 2%. 2.5%+ = 매파 지속',sfn:v=>v>120?'warn':v>115?'neu':'bull'},
+    {id:'PPI',s:'PPIACO',lbl:'PPI 생산자물가',unit:'',freq:'월',hist:'CPI 2~3개월 선행. 급등 = 소비자 물가 전가 예고',sfn:v=>v>230?'warn':v>200?'neu':'bull'},
+    {id:'BEI5',s:'T5YIE',lbl:'5년 기대인플레',unit:'%',freq:'일',hist:'2.5%+ = 기대 고착화 위험. 1.8% 이하 = 디플레 우려',sfn:v=>v>2.5?'warn':v<1.8?'bull':'neu'},
+  ],
+  '고용':[
+    {id:'PAYEMS',s:'PAYEMS',lbl:'비농업 고용(NFP)',unit:'천명',freq:'월',hist:'+200k+ = 강한 성장. 감소 = 침체 신호',sfn:v=>v>157000?'bull':v<150000?'bear':'neu'},
+    {id:'UNRATE',s:'UNRATE',lbl:'실업률',unit:'%',freq:'월',hist:'4% 이하 = 완전고용. 4.5%+ = 완화 압력',sfn:v=>v<4?'bull':v>4.5?'bear':'neu'},
+    {id:'ICSA',s:'ICSA',lbl:'신규 실업수당 청구',unit:'건',freq:'주',hist:'250k 이하 = 강한 노동시장. 350k+ = 위험',sfn:v=>v<250000?'bull':v>350000?'bear':'neu'},
+    {id:'JOLTS',s:'JTSJOL',lbl:'구인자수(JOLTS)',unit:'천건',freq:'월',hist:'감소 추세 = 노동시장 냉각 신호',sfn:v=>v>8000?'bull':v<6000?'bear':'neu'},
+    {id:'EMRATIO',s:'EMRATIO',lbl:'고용-인구 비율',unit:'%',freq:'월',hist:'60%+ = 강한 참여. 55% 이하 = 구조적 약세',sfn:v=>v>60?'bull':v<58?'bear':'neu'},
+  ],
+  '금리·통화':[
+    {id:'FEDFUNDS',s:'FEDFUNDS',lbl:'연준 기준금리',unit:'%',freq:'월',hist:'인하 사이클 진입 시 위험자산 수혜',sfn:v=>v>4.5?'warn':v<2?'bull':'neu'},
+    {id:'T10Y',s:'DGS10',lbl:'10년 국채금리',unit:'%',freq:'일',hist:'4.5%+ = 밸류에이션 압박. 3%대 = 성장 우려',sfn:v=>v>4.5?'warn':v<3.5?'neu':'bull'},
+    {id:'T2Y',s:'DGS2',lbl:'2년 국채금리',unit:'%',freq:'일',hist:'연준 정책 기대 반영. 역전 = 침체 선행',sfn:v=>v>4.5?'warn':v<3?'bull':'neu'},
+    {id:'SPREAD',s:'T10Y2Y',lbl:'장단기 금리차(10-2Y)',unit:'%',freq:'일',hist:'음수 후 정상화 = 침체 임박 클래식 신호',sfn:v=>v<0?'warn':v>0.5?'bull':'neu'},
+    {id:'MORTGAGE',s:'MORTGAGE30US',lbl:'30년 모기지 금리',unit:'%',freq:'주',hist:'7%+ = 주택시장 동결. 6% 이하 = 회복 가능',sfn:v=>v>7?'warn':v<6?'bull':'neu'},
+    {id:'RRP',s:'RRPONTSYD',lbl:'역레포(RRP) 잔고',unit:'십억$',freq:'일',hist:'급감 = 유동성 유입. 고갈 = QT 영향 가시화',sfn:v=>v>500?'neu':v<100?'warn':'neu'},
+  ],
+  '가계·신용':[
+    {id:'PSAVERT',s:'PSAVERT',lbl:'가계 저축률',unit:'%',freq:'월',hist:'5% 이하 = 부채 기반 소비 의존',sfn:v=>v>5?'bull':v<3?'bear':'neu'},
+    {id:'DRCCLACBS',s:'DRCCLACBS',lbl:'신용카드 연체율',unit:'%',freq:'분기',hist:'3%+ = 소비 건전성 악화',sfn:v=>v<2?'bull':v>3?'bear':'neu'},
+    {id:'TOTALSL',s:'TOTALSL',lbl:'소비자 신용 총액',unit:'십억$',freq:'월',hist:'급증 = 부채 기반 소비. 둔화 = 소비 여력 소진',sfn:v=>v>5000?'warn':v>4500?'neu':'bull'},
+  ],
+  '시장·심리':[
+    {id:'SP500',s:'SP500',lbl:'S&P 500',unit:'',freq:'일',hist:'200일선 위 = 강세장. ATH 갱신 = 추세 확인',sfn:v=>v>5200?'bull':v<4000?'bear':'neu'},
+    {id:'NASD',s:'NASDAQCOM',lbl:'나스닥 종합',unit:'',freq:'일',hist:'S&P 대비 강세 = 리스크온',sfn:v=>v>16000?'bull':v<13000?'bear':'neu'},
+    {id:'VIX',s:'VIXCLS',lbl:'VIX 공포지수',unit:'',freq:'일',hist:'20 이하 = 안정. 40+ = 극단 공포(역발상)',sfn:v=>v<18?'bull':v>28?'bear':'neu'},
+    {id:'UMCSENT',s:'UMCSENT',lbl:'미시간 소비심리',unit:'',freq:'월',hist:'100 근접 = 낙관. 60 이하 = 비관',sfn:v=>v>90?'bull':v<65?'bear':'neu'},
+  ],
+  '환율·원자재':[
+    {id:'DXY',s:'DTWEXBGS',lbl:'달러 인덱스',unit:'',freq:'일',hist:'상승 = 신흥국 자본유출. 원자재 하락 압력',sfn:v=>v>108?'warn':v<95?'bull':'neu'},
+    {id:'WTI',s:'DCOILWTICO',lbl:'WTI 원유가',unit:'$/배럴',freq:'일',hist:'80달러+ = 인플레 압력. 60달러대 = 디플레 우려',sfn:v=>v>85?'warn':v<60?'bear':'neu'},
+    {id:'KRW',s:'DEXKOUS',lbl:'원-달러 환율',unit:'원/$',freq:'일',hist:'1400원+ = 극단적 달러 강세',sfn:v=>v>1400?'warn':v<1200?'bull':'neu'},
+    {id:'JPYUSD',s:'DEXJPUS',lbl:'달러-엔 환율',unit:'¥/$',freq:'일',hist:'160엔+ = 극단적 엔 약세. 급락 = 디레버리징',sfn:v=>v>155?'warn':v<130?'bull':'neu'},
+    {id:'COPPER',s:'PCOPPUSDM',lbl:'구리 (닥터 코퍼)',unit:'$/lb',freq:'월',hist:'4달러+ = 경기 확장 기대. 3달러 이하 = 침체 우려',sfn:v=>v>4?'bull':v<3?'bear':'neu'},
+    {id:'GOLD',s:'GOLDAMGBD228NLBM',lbl:'금 가격',unit:'$/oz',freq:'일',hist:'급등 = 안전자산 선호/달러 불신',sfn:v=>v>2500?'warn':v<1800?'bull':'neu'},
+  ],
+};
+
+const YF_LIST = [
+  {sym:'^GSPC',vi:'tk-sp',ci:'tc-sp',f:v=>v.toLocaleString(undefined,{maximumFractionDigits:0})},
+  {sym:'^IXIC',vi:'tk-nq',ci:'tc-nq',f:v=>v.toLocaleString(undefined,{maximumFractionDigits:0})},
+  {sym:'^VIX',vi:'tk-vx',ci:'tc-vx',f:v=>v.toFixed(2)},
+  {sym:'CL=F',vi:'tk-wt',ci:'tc-wt',f:v=>'$'+v.toFixed(1)},
+  {sym:'KRW=X',vi:'tk-kw',ci:'tc-kw',f:v=>v.toFixed(0)+'원'},
+  {sym:'JPY=X',vi:'tk-jy',ci:'tc-jy',f:v=>v.toFixed(2)+'¥'},
+  {sym:'GC=F',vi:'tk-gd',ci:'tc-gd',f:v=>'$'+v.toLocaleString(undefined,{maximumFractionDigits:0})},
+  {sym:'HG=F',vi:'tk-cu',ci:'tc-cu',f:v=>'$'+v.toFixed(3)},
+];
+
+let fd = {}, selId = null, curCat = Object.keys(CATS)[0];
+
+function fv(item, v) {
+  if (v==null) return '—';
+  if (item.unit==='%') return v.toFixed(2)+'%';
+  if (item.unit==='십억$') return '$'+v.toFixed(0)+'B';
+  if (item.unit==='$/배럴') return '$'+v.toFixed(1);
+  if (item.unit==='$/lb') return '$'+v.toFixed(3);
+  if (item.unit==='$/oz') return '$'+v.toLocaleString(undefined,{maximumFractionDigits:0});
+  if (item.unit==='원/$') return v.toFixed(0)+'원';
+  if (item.unit==='¥/$') return v.toFixed(2)+'¥';
+  if (item.unit==='천명') return v.toLocaleString(undefined,{maximumFractionDigits:0})+'k';
+  if (item.unit==='건') return (v/1000).toFixed(0)+'k';
+  if (item.unit==='천건') return v.toLocaleString(undefined,{maximumFractionDigits:0})+'k';
+  return v.toFixed(2);
+}
+
+function dot(id, s) {
+  const el = document.getElementById(id);
+  if (el) el.className = 'dot '+(s==='ok'?'ok':s==='err'?'err':'ld');
+}
+
+// FRED via allorigins proxy (works everywhere including local/GitHub Pages)
+async function fetchFred(series) {
+  const fredUrl = `https://api.stlouisfed.org/fred/series/observations?series_id=${series}&api_key=${FRED_KEY}&file_type=json&sort_order=desc&limit=13`;
+  const url = PROXY + encodeURIComponent(fredUrl);
+  const r = await fetch(url, {signal: AbortSignal.timeout(12000)});
+  const j = await r.json();
+  const parsed = JSON.parse(j.contents);
+  const obs = (parsed.observations||[]).filter(o=>o.value!=='.'&&o.value!==''&&!isNaN(parseFloat(o.value)));
+  if (!obs.length) return {value:null,date:null,prev:null,spark:[]};
+  const v = parseFloat(obs[0].value);
+  const pv = obs.length>1 ? parseFloat(obs[1].value) : null;
+  const spark = obs.slice(0,12).reverse().map(o=>parseFloat(o.value));
+  return {value:v, date:obs[0].date, prev:pv, spark};
+}
+
+async function fetchYF(sym) {
+  try {
+    const yfUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=2d`;
+    const url = PROXY + encodeURIComponent(yfUrl);
+    const r = await fetch(url, {signal: AbortSignal.timeout(10000)});
+    const j = await r.json();
+    const parsed = JSON.parse(j.contents);
+    const meta = parsed?.chart?.result?.[0]?.meta;
+    if (!meta) return null;
+    const price = meta.regularMarketPrice || meta.previousClose;
+    const prev = meta.previousClose || meta.chartPreviousClose;
+    return {price, prev, pct: prev ? ((price-prev)/prev*100) : 0};
+  } catch { return null; }
+}
+
+function sparkHtml(vals) {
+  if (!vals||vals.length<2) return '';
+  const mn=Math.min(...vals), mx=Math.max(...vals), rng=mx-mn||1;
+  return '<div class="spark">'+vals.map((v,i)=>{
+    const h = Math.round(((v-mn)/rng)*22)+4;
+    return `<div class="sb" style="height:${h}px;opacity:${i===vals.length-1?1:0.35}"></div>`;
+  }).join('')+'</div>';
+}
+
+function renderTabs() {
+  document.getElementById('tabs').innerHTML = Object.keys(CATS).map(c=>
+    `<button class="tab${c===curCat?' on':''}" onclick="switchCat('${c}')">${c}</button>`
+  ).join('');
+}
+
+function switchCat(c) {
+  curCat = c;
+  renderTabs();
+  renderCards();
+  if (!CATS[c].every(i=>fd[i.id])) loadCat(c);
+}
+
+function renderCards() {
+  const items = CATS[curCat];
+  document.getElementById('grid').innerHTML = items.map(item=>{
+    const d = fd[item.id];
+    const isLd = !d;
+    const v = d&&!d.err ? d.value : null;
+    const sig = v!==null ? item.sfn(v) : 'neu';
+    let deltaHtml = '';
+    if (d&&!d.err&&d.prev!=null&&d.prev!==0) {
+      const chg = ((d.value-d.prev)/Math.abs(d.prev))*100;
+      const cl = chg>0?'pos':chg<0?'neg':'nc';
+      deltaHtml = `<div class="card-delta ${cl}">${chg>0?'▲':'▼'} ${Math.abs(chg).toFixed(2)}%</div>`;
+    }
+    const sigLabel = {bull:'강세',bear:'약세',warn:'주의',neu:'중립'}[sig];
+    return `<div class="card${selId===item.id?' sel':''}" onclick="selectCard('${item.id}')">
+      ${isLd?'<div class="shim"></div>':''}
+      <div class="card-freq">${item.freq}</div>
+      <div class="card-lbl">${item.lbl}</div>
+      <div class="card-val">${v!==null?fv(item,v):'—'}</div>
+      ${deltaHtml}
+      ${d&&!d.err?sparkHtml(d.spark):''}
+      ${v!==null?`<span class="sig s-${sig}">${sigLabel}</span>`:''}
+    </div>`;
+  }).join('');
+}
+
+function selectCard(id) {
+  selId = id;
+  const allItems = Object.values(CATS).flat();
+  const item = allItems.find(x=>x.id===id);
+  if (!item) return;
+  document.getElementById('sel-name').textContent = item.lbl;
+  document.getElementById('abtn').disabled = false;
+  const d = fd[id];
+  const v = d&&!d.err ? d.value : null;
+  let histHtml = '';
+  if (d&&!d.err&&d.spark&&d.spark.length>=3) {
+    const mn=Math.min(...d.spark), mx=Math.max(...d.spark);
+    if (mx!==mn) {
+      const pct = Math.round(((d.value-mn)/(mx-mn))*100);
+      const col = pct>70?'#E24B4A':pct>40?'#BA7517':'#1D9E75';
+      histHtml = `<div class="dl">최근 12기간 범위 내 위치</div>
+        <div class="hb"><div class="hf" style="width:${pct}%;background:${col}"></div></div>
+        <div class="hl"><span style="color:#bbb">저점</span><span style="color:${col};font-weight:700">${pct}%ile</span><span style="color:#bbb">고점</span></div>`;
+    }
+  }
+  document.getElementById('detail').innerHTML = `
+    <div class="dv big">${v!==null?fv(item,v):'—'}</div>
+    ${d&&d.date?`<div style="font-size:11px;color:#aaa;margin-bottom:6px">기준일: ${d.date}</div>`:''}
+    <div class="dl">FRED 시리즈</div>
+    <div class="dv" style="font-family:monospace;font-size:11px">${item.s}</div>
+    <div class="dl">역사적 해석 기준</div>
+    <div class="dv" style="background:#f9f9f9;padding:9px;border-radius:6px;margin-top:2px">${item.hist}</div>
+    ${histHtml}
+  `;
+  renderCards();
+}
+
+async function analyze() {
+  if (!selId) return;
+  const allItems = Object.values(CATS).flat();
+  const item = allItems.find(x=>x.id===selId);
+  const d = fd[selId];
+  if (!item||!d||d.err||d.value===null) return;
+  const btn = document.getElementById('abtn');
+  btn.disabled = true;
+  btn.textContent = '분석 중...';
+  const aiDot = document.getElementById('ai-dot');
+  aiDot.style.background = '#BA7517';
+  aiDot.style.animation = 'blink 1s infinite';
+  dot('d-ai','load');
+  document.getElementById('ai-body').className = 'ph-txt';
+  document.getElementById('ai-body').textContent = '분석 중...';
+
+  const ctx = allItems
+    .filter(i=>fd[i.id]&&!fd[i.id].err&&fd[i.id].value!==null)
+    .slice(0,15).map(i=>`${i.lbl}: ${fv(i,fd[i.id].value)}`).join(' | ');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:900,
+        messages:[{role:'user',content:`매크로 전략가로서 분석해주세요.
+
+분석 대상: ${item.lbl} = ${fv(item,d.value)} (기준: ${d.date||'최근'}, 이전: ${d.prev!=null?fv(item,d.prev):'N/A'})
+현재 다른 지표들: ${ctx}
+
+한국어로 다음 형식:
+
+📊 현재 수치 해석
+(역사적 맥락, 2~3문장)
+
+🔗 연관 지표 시사점
+(다른 지표들과의 관계, 2~3문장)
+
+👀 향후 주목 포인트
+(시장이 주목할 트리거, 2~3문장)
+
+⚠️ 리스크 시나리오
+(악화 시 파급 효과, 1~2문장)`}]
+      })
+    });
+    const j = await res.json();
+    const txt = j.content?.[0]?.text || '응답 없음';
+    document.getElementById('ai-body').className = 'ai-body';
+    document.getElementById('ai-body').innerHTML = txt.split('\n').filter(l=>l.trim()).map(l=>`<p>${l}</p>`).join('');
+    aiDot.style.background = '#1D9E75';
+    aiDot.style.animation = '';
+    dot('d-ai','ok');
+  } catch(e) {
+    document.getElementById('ai-body').className = 'ai-body';
+    document.getElementById('ai-body').textContent = '오류: '+e.message;
+    dot('d-ai','err');
+  }
+  btn.disabled = false;
+  btn.textContent = 'AI 해석 ↗';
+}
+
+async function loadCat(cat) {
+  const items = CATS[cat];
+  let ok = 0;
+  await Promise.all(items.map(async item=>{
+    try {
+      const d = await fetchFred(item.s);
+      if (d.value!==null) ok++;
+      fd[item.id] = d;
+    } catch {
+      fd[item.id] = {err:true, value:null, spark:[]};
+    }
+    renderCards();
+  }));
+  dot('d-fred', ok>0?'ok':'err');
+}
+
+async function loadTicker() {
+  let ok = 0;
+  await Promise.all(YF_LIST.map(async t=>{
+    const d = await fetchYF(t.sym);
+    const vel = document.getElementById(t.vi);
+    const cel = document.getElementById(t.ci);
+    if (d&&d.price&&vel&&cel) {
+      ok++;
+      vel.textContent = t.f(d.price);
+      const sign = d.pct>=0?'+':'';
+      cel.textContent = `${sign}${d.pct.toFixed(2)}%`;
+      cel.className = 'tk-chg '+(d.pct>0?'pos':d.pct<0?'neg':'nc');
+    }
+  }));
+  dot('d-yf', ok>0?'ok':'err');
+}
+
+async function refreshAll() {
+  document.getElementById('ts').textContent = '새로고침 중...';
+  fd = {};
+  renderCards();
+  dot('d-fred','load'); dot('d-yf','load');
+  await Promise.all([loadCat(curCat), loadTicker()]);
+  document.getElementById('ts').textContent = new Date().toLocaleTimeString('ko-KR');
+}
+
+// 초기 실행
+renderTabs();
+renderCards();
+(async()=>{
+  await Promise.all([loadCat(curCat), loadTicker()]);
+  document.getElementById('ts').textContent = new Date().toLocaleTimeString('ko-KR');
+})();
+
+setInterval(()=>{
+  loadTicker();
+  loadCat(curCat);
+  document.getElementById('ts').textContent = new Date().toLocaleTimeString('ko-KR');
+}, 300000);
+</script>
+</body>
+</html>
